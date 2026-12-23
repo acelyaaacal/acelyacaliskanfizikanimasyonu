@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Düzgün Çembersel Hareketin Değişkenleri</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --vel: #22c55e;
+      --acc: #f97316;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+    h1 { font-size: 1.35rem; margin: 0; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 780px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      display: block;
+      background: #090f1d;
+      border-radius: 10px;
+    }
+    .control { margin-bottom: 14px; }
+    .control label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    button {
+      background: var(--accent);
+      color: #062033;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .metric {
+      background: rgba(15, 23, 42, 0.7);
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+    }
+    .metric span { color: var(--muted); display: block; font-size: 0.78rem; }
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      margin-top: 10px;
+      color: var(--muted);
+    }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+    .formulas p { margin: 6px 0; font-size: 0.9rem; color: #e2e8f0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Düzgün Çembersel Hareketin Değişkenleri</h1>
+      <div class="subtitle">Yarıçap (r) ve periyot (T) değiştiğinde ω, v, f ve a<sub>m</sub> ilişkisini gözlemle.</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <canvas id="simCanvas" width="520" height="520"></canvas>
+        <div class="legend">
+          <span><i class="dot" style="background:#38bdf8"></i>Yarıçap (r)</span>
+          <span><i class="dot" style="background:#22c55e"></i>Çizgisel Hız (v)</span>
+          <span><i class="dot" style="background:#f97316"></i>Merkezcil İvme (a<sub>m</sub>)</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="btn-row">
+          <button id="toggleBtn">Duraklat</button>
+          <button id="vectorsBtn" class="secondary">Vektörler: Açık</button>
+          <button id="trailBtn" class="secondary">İz: Açık</button>
+        </div>
+
+        <div class="control">
+          <label><span>Yarıçap (r)</span><strong id="rVal">2.0 m</strong></label>
+          <input id="rSlider" type="range" min="1" max="3.5" step="0.1" value="2.0" />
+        </div>
+
+        <div class="control">
+          <label><span>Periyot (T)</span><strong id="tVal">2.0 s</strong></label>
+          <input id="tSlider" type="range" min="0.8" max="5.0" step="0.1" value="2.0" />
+        </div>
+
+        <div class="metrics">
+          <div class="metric"><span>Frekans (f = 1/T)</span><strong id="fOut">0.50 Hz</strong></div>
+          <div class="metric"><span>Açısal Hız (ω = 2π/T)</span><strong id="wOut">3.14 rad/s</strong></div>
+          <div class="metric"><span>Çizgisel Hız (v = ω·r)</span><strong id="vOut">6.28 m/s</strong></div>
+          <div class="metric"><span>Merkezcil İvme (a<sub>m</sub> = v²/r)</span><strong id="aOut">19.74 m/s²</strong></div>
+        </div>
+
+        <div class="card formulas" style="margin-top:14px; padding:12px;">
+          <strong style="color:var(--accent);">Matematiksel Modeller</strong>
+          <p>• ω = 2π / T = 2πf</p>
+          <p>• v = ω · r = 2πr / T</p>
+          <p>• a<sub>m</sub> = v² / r = ω² · r</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("simCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const rSlider = document.getElementById("rSlider");
+    const tSlider = document.getElementById("tSlider");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const vectorsBtn = document.getElementById("vectorsBtn");
+    const trailBtn = document.getElementById("trailBtn");
+
+    let running = true;
+    let showVectors = true;
+    let showTrail = true;
+    let angle = 0;
+    let trail = [];
+    let lastTime = performance.now();
+
+    function drawArrow(x1, y1, x2, y2, color, width = 3) {
+      const headLen = 10;
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const ang = Math.atan2(dy, dx);
+
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(ang - Math.PI / 6), y2 - headLen * Math.sin(ang - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(ang + Math.PI / 6), y2 - headLen * Math.sin(ang + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function updateReadouts(r, T) {
+      const f = 1 / T;
+      const w = (2 * Math.PI) / T;
+      const v = w * r;
+      const a = (v * v) / r;
+
+      document.getElementById("rVal").textContent = `${r.toFixed(1)} m`;
+      document.getElementById("tVal").textContent = `${T.toFixed(1)} s`;
+      document.getElementById("fOut").textContent = `${f.toFixed(2)} Hz`;
+      document.getElementById("wOut").textContent = `${w.toFixed(2)} rad/s`;
+      document.getElementById("vOut").textContent = `${v.toFixed(2)} m/s`;
+      document.getElementById("aOut").textContent = `${a.toFixed(2)} m/s²`;
+      return { w, v, a };
+    }
+
+    function loop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      const r = parseFloat(rSlider.value);
+      const T = parseFloat(tSlider.value);
+      const { w, v, a } = updateReadouts(r, T);
+
+      if (running) {
+        angle += w * dt;
+      }
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const pxRadius = r * 58;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Eksenler
+      ctx.strokeStyle = "rgba(148,163,184,0.2)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy);
+      ctx.moveTo(cx, 0); ctx.lineTo(cx, canvas.height);
+      ctx.stroke();
+
+      // Yörünge çemberi
+      ctx.strokeStyle = "rgba(56,189,248,0.45)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, pxRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const x = cx + pxRadius * Math.cos(angle);
+      const y = cy + pxRadius * Math.sin(angle);
+
+      if (running) {
+        trail.push({ x, y });
+        if (trail.length > 45) trail.shift();
+      }
+
+      if (showTrail && trail.length > 1) {
+        for (let i = 1; i < trail.length; i++) {
+          ctx.strokeStyle = `rgba(56, 189, 248, ${(i / trail.length) * 0.55})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+          ctx.lineTo(trail[i].x, trail[i].y);
+          ctx.stroke();
+        }
+      }
+
+      // Yarıçap çizgisi
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+
+      // Vektörler
+      if (showVectors) {
+        const vScale = Math.min(v * 6.5, 110);
+        const vx = -Math.sin(angle) * vScale;
+        const vy = Math.cos(angle) * vScale;
+        drawArrow(x, y, x + vx, y + vy, "#22c55e", 3);
+
+        const aScale = Math.min(a * 2.2, 95);
+        const ax = -Math.cos(angle) * aScale;
+        const ay = -Math.sin(angle) * aScale;
+        drawArrow(x, y, x + ax, y + ay, "#f97316", 3);
+      }
+
+      // Merkez ve cisim
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(x, y, 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      requestAnimationFrame(loop);
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      running = !running;
+      toggleBtn.textContent = running ? "Duraklat" : "Devam Et";
+    });
+
+    vectorsBtn.addEventListener("click", () => {
+      showVectors = !showVectors;
+      vectorsBtn.textContent = `Vektörler: ${showVectors ? "Açık" : "Kapalı"}`;
+    });
+
+    trailBtn.addEventListener("click", () => {
+      showTrail = !showTrail;
+      trail = [];
+      trailBtn.textContent = `İz: ${showTrail ? "Açık" : "Kapalı"}`;
+    });
+
+    rSlider.addEventListener("input", () => { trail = []; });
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
