@@ -13,6 +13,7 @@
       --accent: #38bdf8;
       --vel: #22c55e;
       --acc: #f97316;
+      --force: #ec4899;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -85,6 +86,10 @@
       border-radius: 10px;
       font-size: 0.88rem;
     }
+    .metric.full {
+      grid-column: span 2;
+      border: 1px solid rgba(236, 72, 153, 0.35);
+    }
     .metric span { color: var(--muted); display: block; font-size: 0.78rem; }
     .legend {
       display: flex;
@@ -102,7 +107,7 @@
   <div class="container">
     <div class="card">
       <h1>Düzgün Çembersel Hareketin Değişkenleri</h1>
-      <div class="subtitle">Yarıçap (r) ve periyot (T) değiştiğinde ω, v, f ve a<sub>m</sub> ilişkisini gözlemle.</div>
+      <div class="subtitle">Yarıçap (r), periyot (T) ve kütle (m) değiştiğinde ω, v, f, a<sub>m</sub> ve F<sub>m</sub> ilişkisini gözlemle.</div>
     </div>
 
     <div class="grid">
@@ -112,6 +117,7 @@
           <span><i class="dot" style="background:#38bdf8"></i>Yarıçap (r)</span>
           <span><i class="dot" style="background:#22c55e"></i>Çizgisel Hız (v)</span>
           <span><i class="dot" style="background:#f97316"></i>Merkezcil İvme (a<sub>m</sub>)</span>
+          <span><i class="dot" style="background:#ec4899"></i>Merkezcil Kuvvet (F<sub>m</sub>)</span>
         </div>
       </div>
 
@@ -132,11 +138,17 @@
           <input id="tSlider" type="range" min="0.8" max="5.0" step="0.1" value="2.0" />
         </div>
 
+        <div class="control">
+          <label><span>Kütle (m)</span><strong id="mVal">1.5 kg</strong></label>
+          <input id="mSlider" type="range" min="0.5" max="5.0" step="0.1" value="1.5" />
+        </div>
+
         <div class="metrics">
           <div class="metric"><span>Frekans (f = 1/T)</span><strong id="fOut">0.50 Hz</strong></div>
           <div class="metric"><span>Açısal Hız (ω = 2π/T)</span><strong id="wOut">3.14 rad/s</strong></div>
           <div class="metric"><span>Çizgisel Hız (v = ω·r)</span><strong id="vOut">6.28 m/s</strong></div>
           <div class="metric"><span>Merkezcil İvme (a<sub>m</sub> = v²/r)</span><strong id="aOut">19.74 m/s²</strong></div>
+          <div class="metric full"><span>Merkezcil Kuvvet (F<sub>m</sub> = m·a<sub>m</sub>)</span><strong id="forceOut" style="color:var(--force); font-size:1.05rem;">29.61 N</strong></div>
         </div>
 
         <div class="card formulas" style="margin-top:14px; padding:12px;">
@@ -144,6 +156,7 @@
           <p>• ω = 2π / T = 2πf</p>
           <p>• v = ω · r = 2πr / T</p>
           <p>• a<sub>m</sub> = v² / r = ω² · r</p>
+          <p style="color:#fbcfe8;">• F<sub>m</sub> = m · a<sub>m</sub> = m · v² / r = m · ω² · r</p>
         </div>
       </div>
     </div>
@@ -155,6 +168,7 @@
 
     const rSlider = document.getElementById("rSlider");
     const tSlider = document.getElementById("tSlider");
+    const mSlider = document.getElementById("mSlider");
     const toggleBtn = document.getElementById("toggleBtn");
     const vectorsBtn = document.getElementById("vectorsBtn");
     const trailBtn = document.getElementById("trailBtn");
@@ -166,42 +180,74 @@
     let trail = [];
     let lastTime = performance.now();
 
-    function drawArrow(x1, y1, x2, y2, color, width = 3) {
-      const headLen = 10;
+    // Fotoğraftaki çizim / kalın keçeli kalem görünümünde vektör oku ve etiket
+    function drawSketchArrow(x1, y1, x2, y2, color, label, width = 5.5) {
+      const headLen = 15;
       const dx = x2 - x1;
       const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 4) return;
       const ang = Math.atan2(dy, dx);
 
+      ctx.save();
       ctx.strokeStyle = color;
-      ctx.fillStyle = color;
       ctx.lineWidth = width;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Ana gövde (çizim hissi için hafif gölge/parlama)
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 4;
 
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
 
+      // Açık V şeklinde kalın çizim ok başı
       ctx.beginPath();
-      ctx.moveTo(x2, y2);
-      ctx.lineTo(x2 - headLen * Math.cos(ang - Math.PI / 6), y2 - headLen * Math.sin(ang - Math.PI / 6));
-      ctx.lineTo(x2 - headLen * Math.cos(ang + Math.PI / 6), y2 - headLen * Math.sin(ang + Math.PI / 6));
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(
+        x2 - headLen * Math.cos(ang - Math.PI / 5.5),
+        y2 - headLen * Math.sin(ang - Math.PI / 5.5)
+      );
+      ctx.lineTo(x2, y2);
+      ctx.lineTo(
+        x2 - headLen * Math.cos(ang + Math.PI / 5.5),
+        y2 - headLen * Math.sin(ang + Math.PI / 5.5)
+      );
+      ctx.stroke();
+
+      // Vektör etiketi (okun ucunda)
+      if (label) {
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = color;
+        ctx.font = "bold 15px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const lx = x2 + Math.cos(ang) * 18;
+        const ly = y2 + Math.sin(ang) * 18;
+        ctx.fillText(label, lx, ly);
+      }
+
+      ctx.restore();
     }
 
-    function updateReadouts(r, T) {
+    function updateReadouts(r, T, m) {
       const f = 1 / T;
       const w = (2 * Math.PI) / T;
       const v = w * r;
       const a = (v * v) / r;
+      const F = m * a;
 
       document.getElementById("rVal").textContent = `${r.toFixed(1)} m`;
       document.getElementById("tVal").textContent = `${T.toFixed(1)} s`;
+      document.getElementById("mVal").textContent = `${m.toFixed(1)} kg`;
       document.getElementById("fOut").textContent = `${f.toFixed(2)} Hz`;
       document.getElementById("wOut").textContent = `${w.toFixed(2)} rad/s`;
       document.getElementById("vOut").textContent = `${v.toFixed(2)} m/s`;
       document.getElementById("aOut").textContent = `${a.toFixed(2)} m/s²`;
-      return { w, v, a };
+      document.getElementById("forceOut").textContent = `${F.toFixed(2)} N`;
+      return { w, v, a, F };
     }
 
     function loop(now) {
@@ -210,7 +256,8 @@
 
       const r = parseFloat(rSlider.value);
       const T = parseFloat(tSlider.value);
-      const { w, v, a } = updateReadouts(r, T);
+      const m = parseFloat(mSlider.value);
+      const { w, v, a, F } = updateReadouts(r, T, m);
 
       if (running) {
         angle += w * dt;
@@ -260,34 +307,57 @@
 
       // Yarıçap çizgisi
       ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(x, y);
       ctx.stroke();
 
-      // Vektörler
+      // Çizim tarzı vektörler
       if (showVectors) {
-        const vScale = Math.min(v * 6.5, 110);
-        const vx = -Math.sin(angle) * vScale;
-        const vy = Math.cos(angle) * vScale;
-        drawArrow(x, y, x + vx, y + vy, "#22c55e", 3);
+        const ux = Math.cos(angle); // dışa birim vektör
+        const uy = Math.sin(angle);
+        const tx = -Math.sin(angle); // teğet (hız) birim vektör
+        const ty = Math.cos(angle);
 
-        const aScale = Math.min(a * 2.2, 95);
-        const ax = -Math.cos(angle) * aScale;
-        const ay = -Math.sin(angle) * aScale;
-        drawArrow(x, y, x + ax, y + ay, "#f97316", 3);
+        // 1) Çizgisel hız (v) - Yeşil
+        const vScale = Math.min(Math.max(v * 6.5, 38), 110);
+        drawSketchArrow(x, y, x + tx * vScale, y + ty * vScale, "#22c55e", "v", 5.5);
+
+        // 2) Merkezcil ivme (aₘ) - Turuncu (merkeze doğru, hafif sağa/ileri kaydırılmış)
+        const aOffset = -7;
+        const aScale = Math.min(Math.max(a * 2.2, 34), 95);
+        const axStart = x + tx * aOffset;
+        const ayStart = y + ty * aOffset;
+        drawSketchArrow(
+          axStart, ayStart,
+          axStart - ux * aScale, ayStart - uy * aScale,
+          "#f97316", "aₘ", 5
+        );
+
+        // 3) Merkezcil kuvvet (Fₘ) - Pembe (merkeze doğru, aₘ ile paralel görünür)
+        const fOffset = 7;
+        const fScale = Math.min(Math.max(F * 1.15, 38), 115);
+        const fxStart = x + tx * fOffset;
+        const fyStart = y + ty * fOffset;
+        drawSketchArrow(
+          fxStart, fyStart,
+          fxStart - ux * fScale, fyStart - uy * fScale,
+          "#ec4899", "Fₘ", 5.5
+        );
       }
 
-      // Merkez ve cisim
+      // Merkez noktası
       ctx.fillStyle = "#f8fafc";
       ctx.beginPath();
       ctx.arc(cx, cy, 5, 0, Math.PI * 2);
       ctx.fill();
 
+      // Cisim (kütle arttıkça yarıçapı hafif büyür)
+      const bodyRadius = 8 + m * 1.6;
       ctx.fillStyle = "#38bdf8";
       ctx.beginPath();
-      ctx.arc(x, y, 11, 0, Math.PI * 2);
+      ctx.arc(x, y, bodyRadius, 0, Math.PI * 2);
       ctx.fill();
 
       requestAnimationFrame(loop);
